@@ -451,7 +451,7 @@ function renderLeaderboards() {
     const la = (a.level || 1) + (a.progress || 0);
     const lb = (b.level || 1) + (b.progress || 0);
     return lb - la;
-  }).slice(0, 5);
+  }).slice(0, 10);
 
   lbHighestLevel.innerHTML = sortedLevel.map((p, idx) => `
     <div class="lb-item">
@@ -473,7 +473,7 @@ function renderLeaderboards() {
     const scoreA = Math.pow(lvlA, 2.4) / hoursA;
     const scoreB = Math.pow(lvlB, 2.4) / hoursB;
     return scoreB - scoreA;
-  }).slice(0, 5);
+  }).slice(0, 10);
 
   lbFastestLevel.innerHTML = (sortedSpeed.length > 0 ? sortedSpeed : sortedLevel).map((p, idx) => `
     <div class="lb-item" title="Level ${p.level || 1} in ${p.totalTimeFormatted || '0m'}">
@@ -487,7 +487,7 @@ function renderLeaderboards() {
   `).join('');
 
   // 3. Meiste Tode
-  const sortedDeaths = [...playerList].sort((a, b) => (b.deaths || 0) - (a.deaths || 0)).slice(0, 5);
+  const sortedDeaths = [...playerList].sort((a, b) => (b.deaths || 0) - (a.deaths || 0)).slice(0, 10);
 
   lbMaxDeaths.innerHTML = sortedDeaths.map((p, idx) => `
     <div class="lb-item">
@@ -526,7 +526,7 @@ function renderLeaderboards() {
     const la = (a.bestChar.level || 1) + (a.bestChar.progress || 0);
     const lb = (b.bestChar.level || 1) + (b.bestChar.progress || 0);
     return lb - la;
-  }).slice(0, 5);
+  }).slice(0, 10);
 
   lbTopAccounts.innerHTML = sortedAccounts.map((grp, idx) => {
     const p = grp.bestChar;

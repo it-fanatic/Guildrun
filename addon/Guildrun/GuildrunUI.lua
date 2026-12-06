@@ -1,7 +1,7 @@
 --[[
     GuildrunUI - In-Game Dunkelmond-Derby Rennstrecke
     Authentisches Dunkelmond-Jahrmarkt Design
-    Tabs: [1] Rennstrecke (Derby) | [2] Hall of Fame (Statistiken & Top 5)
+    Tabs: [1] Rennstrecke (Derby) | [2] Hall of Fame (Statistiken & Top 10)
     Inklusive edlem Goldrahmen bei Reittier-Auswahl
 --]]
 
@@ -342,7 +342,7 @@ function GuildrunUI.CreateFrame()
 
     local template = BackdropTemplateMixin and "BackdropTemplate" or nil
     mainFrame = CreateFrame("Frame", "GuildrunDerbyFrame", UIParent, template)
-    mainFrame:SetSize(960, 560)
+    mainFrame:SetSize(960, 660)
     mainFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     mainFrame:SetFrameStrata("DIALOG")
     mainFrame:SetToplevel(true)
@@ -493,7 +493,7 @@ function GuildrunUI.CreateFrame()
     mainFrame.statsContainer = statsContainer
 
     local boxWidth = 224
-    local boxHeight = 416
+    local boxHeight = 520
     local boxStartX = 0
     local boxGap = 12
 
@@ -523,29 +523,29 @@ function GuildrunUI.CreateFrame()
         line:SetColorTexture(0.35, 0.25, 0.15, 0.8)
 
         box.rows = {}
-        for r = 1, 5 do
+        for r = 1, 10 do
             local row = CreateFrame("Frame", nil, box)
-            row:SetSize(boxWidth - 16, 64)
-            row:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -34 - ((r - 1) * 72))
+            row:SetSize(boxWidth - 16, 44)
+            row:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -34 - ((r - 1) * 48))
 
-            row.rankText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-            row.rankText:SetPoint("LEFT", 2, 0)
-            row.rankText:SetWidth(24)
+            row.rankText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            row.rankText:SetPoint("LEFT", 0, 0)
+            row.rankText:SetWidth(28)
             row.rankText:SetJustifyH("CENTER")
 
             row.avatar = row:CreateTexture(nil, "ARTWORK")
-            row.avatar:SetSize(32, 32)
-            row.avatar:SetPoint("LEFT", 28, 0)
+            row.avatar:SetSize(30, 30)
+            row.avatar:SetPoint("LEFT", 30, 0)
             row.avatar:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
             row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            row.nameText:SetPoint("TOPLEFT", row.avatar, "TOPRIGHT", 6, -2)
+            row.nameText:SetPoint("TOPLEFT", row.avatar, "TOPRIGHT", 6, 0)
             row.nameText:SetPoint("RIGHT", row, "RIGHT", -4, 0)
             row.nameText:SetJustifyH("LEFT")
             if row.nameText.SetWordWrap then row.nameText:SetWordWrap(false) end
 
-            row.valText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            row.valText:SetPoint("BOTTOMLEFT", row.avatar, "BOTTOMRIGHT", 6, 2)
+            row.valText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            row.valText:SetPoint("BOTTOMLEFT", row.avatar, "BOTTOMRIGHT", 6, 0)
             row.valText:SetPoint("RIGHT", row, "RIGHT", -4, 0)
             row.valText:SetJustifyH("LEFT")
             if row.valText.SetWordWrap then row.valText:SetWordWrap(false) end
@@ -960,7 +960,7 @@ end
 function GuildrunUI.RefreshStats(playerList)
     if not statBoxes or #statBoxes == 0 then return end
 
-    local rankColors = { "ffd700", "c0c0c0", "cd7f32", "8c735d", "8c735d" }
+    local rankColors = { "ffd700", "c0c0c0", "cd7f32", "8c735d", "8c735d", "8c735d", "8c735d", "8c735d", "8c735d", "8c735d" }
 
     -- 1. Hoechstes Level
     local listLevel = {}
@@ -971,11 +971,11 @@ function GuildrunUI.RefreshStats(playerList)
         return la > lb
     end)
 
-    for r = 1, 5 do
+    for r = 1, 10 do
         local row = statBoxes[1].rows[r]
         local p = listLevel[r]
         if p then
-            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r], r))
+            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r] or "8c735d", r))
             SetClassAvatarTexture(row.avatar, p.class)
             local colorHex = CLASS_COLORS[p.class] or "FFFFFF"
             local nameStr = GetCleanDisplayName(p.name, p.realm)
@@ -1003,11 +1003,11 @@ function GuildrunUI.RefreshStats(playerList)
     end)
     local speedSource = #listSpeed > 0 and listSpeed or listLevel
 
-    for r = 1, 5 do
+    for r = 1, 10 do
         local row = statBoxes[2].rows[r]
         local p = speedSource[r]
         if p then
-            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r], r))
+            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r] or "8c735d", r))
             SetClassAvatarTexture(row.avatar, p.class)
             local colorHex = CLASS_COLORS[p.class] or "FFFFFF"
             local nameStr = GetCleanDisplayName(p.name, p.realm)
@@ -1025,11 +1025,11 @@ function GuildrunUI.RefreshStats(playerList)
     for _, p in ipairs(playerList) do table.insert(listDeaths, p) end
     table.sort(listDeaths, function(a, b) return (a.deaths or 0) > (b.deaths or 0) end)
 
-    for r = 1, 5 do
+    for r = 1, 10 do
         local row = statBoxes[3].rows[r]
         local p = listDeaths[r]
         if p then
-            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r], r))
+            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r] or "8c735d", r))
             SetClassAvatarTexture(row.avatar, p.class)
             local colorHex = CLASS_COLORS[p.class] or "FFFFFF"
             local nameStr = GetCleanDisplayName(p.name, p.realm)
@@ -1064,12 +1064,12 @@ function GuildrunUI.RefreshStats(playerList)
         return la > lb
     end)
 
-    for r = 1, 5 do
+    for r = 1, 10 do
         local row = statBoxes[4].rows[r]
         local grp = listAcc[r]
         if grp then
             local p = grp.best
-            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r], r))
+            row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[r] or "8c735d", r))
             local mInfo = MOUNT_LOOKUP[p.mount or "HORSE"] or MOUNT_LOOKUP["HORSE"]
             row.avatar:SetTexture(mInfo.icon)
             local colorHex = CLASS_COLORS[p.class] or "FFFFFF"
