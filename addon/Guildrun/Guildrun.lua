@@ -88,6 +88,18 @@ function Guildrun_GetServerDeaths()
     return nil
 end
 
+-- Synchronisiert localDeaths mit der Server-Statistik (falls verfuegbar)
+local function SyncLocalDeaths(incrementIfUnavailable)
+    local statDeaths = Guildrun_GetServerDeaths()
+    if statDeaths ~= nil then
+        localDeaths = statDeaths
+        return true
+    elseif incrementIfUnavailable then
+        localDeaths = localDeaths + 1
+    end
+    return false
+end
+
 -- Liefert den vollstaendigen Charakternamen (unterstuetzt auch Nachnamen/Bindestriche)
 function Guildrun_GetFullPlayerName(unit)
     unit = unit or "player"
@@ -268,10 +280,7 @@ function Guildrun_UpdateLocalPlayerRecord()
     entry.totalTimeFormatted = Guildrun_FormatTime(entry.totalTime)
     entry.zone = data.zone
     entry.subzone = data.subzone
-    local statDeaths = Guildrun_GetServerDeaths()
-    if statDeaths ~= nil then
-        localDeaths = math.max(localDeaths, statDeaths)
-    end
+    SyncLocalDeaths(false)
     entry.deaths = localDeaths
     entry.lastSeen = data.lastSeen
     entry.isOnline = true
@@ -641,19 +650,13 @@ frame:SetScript("OnEvent", function(self, event, ...)
             localTotalTime = 0
         end
 
-        local statDeaths = Guildrun_GetServerDeaths()
-        if statDeaths ~= nil then
-            localDeaths = math.max(localDeaths, statDeaths)
-        end
+        SyncLocalDeaths(false)
 
         local me = Guildrun_UpdateLocalPlayerRecord()
         if Guildrun_IsInGuild() then
             C_Timer.After(1.5, function()
-                local sD = Guildrun_GetServerDeaths()
-                if sD ~= nil then
-                    localDeaths = math.max(localDeaths, sD)
-                    me = Guildrun_UpdateLocalPlayerRecord()
-                end
+                SyncLocalDeaths(false)
+                me = Guildrun_UpdateLocalPlayerRecord()
                 Guildrun_SendGuildMessage("REQ")
                 if me then Guildrun_BroadcastPlayer(me) end
             end)
@@ -662,14 +665,19 @@ frame:SetScript("OnEvent", function(self, event, ...)
         local prefix, msg, channel, sender = ...
         HandleAddonMessage(prefix, msg, channel, sender)
     elseif event == "PLAYER_DEAD" then
-        local statDeaths = Guildrun_GetServerDeaths()
-        if statDeaths ~= nil then
-            localDeaths = math.max(localDeaths + 1, statDeaths)
-        else
-            localDeaths = localDeaths + 1
-        end
+        local hadStat = SyncLocalDeaths(true)
         local me = Guildrun_UpdateLocalPlayerRecord()
         Guildrun_BroadcastPlayer(me)
+        if hadStat and C_Timer and C_Timer.After then
+            C_Timer.After(1.0, function()
+                local prev = localDeaths
+                SyncLocalDeaths(false)
+                if localDeaths ~= prev then
+                    local updated = Guildrun_UpdateLocalPlayerRecord()
+                    Guildrun_BroadcastPlayer(updated)
+                end
+            end)
+        end
     elseif event == "PLAYER_LEVEL_UP" then
         local newLevel = ...
         local me = Guildrun_UpdateLocalPlayerRecord()
