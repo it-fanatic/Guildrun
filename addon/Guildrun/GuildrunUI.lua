@@ -1,7 +1,7 @@
 --[[
     GuildrunUI - In-Game Dunkelmond-Derby Rennstrecke
     Authentisches Dunkelmond-Jahrmarkt Design
-    Tabs: [1] Rennstrecke (Derby) | [2] Hall of Fame (Statistiken & Top 10)
+    Tabs: [1] Rennstrecke (Derby) | [2] Hall of Fame (Statistiken & Top 10) | [3] Level 60er Zielliste
     Inklusive edlem Goldrahmen bei Reittier-Auswahl
 --]]
 
@@ -83,6 +83,7 @@ local trackRows = {}
 local scaleMarkers = {}
 local currentTab = "TRACK"
 local statBoxes = {}
+local finisherRows = {}
 local demoLoaded = false
 
 local TRACK_START_X = 270
@@ -393,16 +394,22 @@ function GuildrunUI.CreateFrame()
     if topBar.SetBackdropColor then topBar:SetBackdropColor(0.05, 0.03, 0.07, 0.9) end
 
     local tabTrack = CreateFrame("Button", nil, topBar, "UIPanelButtonTemplate")
-    tabTrack:SetSize(130, 24)
+    tabTrack:SetSize(124, 24)
     tabTrack:SetPoint("LEFT", 8, 0)
     tabTrack:SetText("|TInterface\\Icons\\Ability_Mount_RidingHorse:14:14:0:0|t Derby-Strecke")
     mainFrame.tabTrack = tabTrack
 
     local tabStats = CreateFrame("Button", nil, topBar, "UIPanelButtonTemplate")
-    tabStats:SetSize(140, 24)
-    tabStats:SetPoint("LEFT", tabTrack, "RIGHT", 8, 0)
+    tabStats:SetSize(124, 24)
+    tabStats:SetPoint("LEFT", tabTrack, "RIGHT", 6, 0)
     tabStats:SetText("|TInterface\\Icons\\Achievement_GuildPerk_MassResurrection:14:14:0:0|t Hall of Fame")
     mainFrame.tabStats = tabStats
+
+    local tabFinishers = CreateFrame("Button", nil, topBar, "UIPanelButtonTemplate")
+    tabFinishers:SetSize(134, 24)
+    tabFinishers:SetPoint("LEFT", tabStats, "RIGHT", 6, 0)
+    tabFinishers:SetText("|TInterface\\Icons\\Inv_Misc_Coin_01:14:14:0:0|t Level 60er (0)")
+    mainFrame.tabFinishers = tabFinishers
 
     tabTrack:SetScript("OnClick", function()
         currentTab = "TRACK"
@@ -417,8 +424,16 @@ function GuildrunUI.CreateFrame()
         GuildrunUI.Refresh()
     end)
 
+    tabFinishers:SetScript("OnClick", function()
+        currentTab = "FINISHERS"
+        if mainFrame.finishersScrollFrame and mainFrame.finishersScrollFrame.SetVerticalScroll then
+            mainFrame.finishersScrollFrame:SetVerticalScroll(0)
+        end
+        GuildrunUI.Refresh()
+    end)
+
     local limitBadge = topBar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    limitBadge:SetPoint("LEFT", tabStats, "RIGHT", 14, 0)
+    limitBadge:SetPoint("LEFT", tabFinishers, "RIGHT", 12, 0)
     limitBadge:SetText("|cff00e5ffStrecke:|r bis |cffffcc00Level 15|r")
     mainFrame.limitBadge = limitBadge
 
@@ -556,6 +571,54 @@ function GuildrunUI.CreateFrame()
         statBoxes[i] = box
     end
 
+    -- CONTAINER 3: LEVEL 60er ZIELLISTE (REIHENFOLGE)
+    local finishersContainer = CreateFrame("Frame", nil, mainFrame)
+    finishersContainer:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 14, -94)
+    finishersContainer:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -14, 40)
+    mainFrame.finishersContainer = finishersContainer
+
+    local finishersHeader = CreateFrame("Frame", nil, finishersContainer, template)
+    finishersHeader:SetPoint("TOPLEFT", finishersContainer, "TOPLEFT", 0, 0)
+    finishersHeader:SetPoint("TOPRIGHT", finishersContainer, "TOPRIGHT", 0, 0)
+    finishersHeader:SetHeight(32)
+    ApplyBackdropSafe(finishersHeader, "Interface\\Buttons\\WHITE8X8", "Interface\\Tooltips\\UI-Tooltip-Border", 8)
+    if finishersHeader.SetBackdropColor then finishersHeader:SetBackdropColor(0.12, 0.08, 0.03, 0.95) end
+
+    local finishersTitle = finishersHeader:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    finishersTitle:SetPoint("LEFT", 12, 0)
+    finishersTitle:SetText("|TInterface\\Icons\\Inv_Misc_Coin_01:14:14:0:0|t |cffffd700LEVEL 60 ZIEL-LISTE|r  |cffaaaaaa(In der Reihenfolge, wie Level 60 erreicht wurde)|r")
+
+    local finishersScroll = CreateFrame("ScrollFrame", "GuildrunFinishersScrollFrame", finishersContainer, "UIPanelScrollFrameTemplate")
+    finishersScroll:SetPoint("TOPLEFT", finishersHeader, "BOTTOMLEFT", 0, -6)
+    finishersScroll:SetPoint("BOTTOMRIGHT", finishersContainer, "BOTTOMRIGHT", -22, 0)
+    finishersScroll:EnableMouseWheel(true)
+    finishersScroll:SetScript("OnMouseWheel", function(self, delta)
+        local cur = self:GetVerticalScroll()
+        local maxScroll = self:GetVerticalScrollRange()
+        local step = 45
+        if delta > 0 then
+            self:SetVerticalScroll(math.max(0, cur - step))
+        else
+            self:SetVerticalScroll(math.min(maxScroll, cur + step))
+        end
+    end)
+
+    local finishersContent = CreateFrame("Frame", "GuildrunFinishersContentFrame", finishersScroll)
+    finishersContent:SetSize(905, 10)
+    finishersContent:EnableMouseWheel(true)
+    finishersContent:SetScript("OnMouseWheel", function(self, delta)
+        finishersScroll:GetScript("OnMouseWheel")(finishersScroll, delta)
+    end)
+    finishersScroll:SetScrollChild(finishersContent)
+    mainFrame.finishersScrollFrame = finishersScroll
+    mainFrame.finishersContent = finishersContent
+
+    local finishersEmptyText = finishersContainer:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    finishersEmptyText:SetPoint("CENTER", finishersScroll, "CENTER", 0, 20)
+    finishersEmptyText:SetText("|cffaaaaaaNoch kein Charakter hat Level 60 erreicht.\nDas Rennen laeuft – sobald jemand Level 60 erreicht, erscheint er hier!|r")
+    mainFrame.finishersEmptyText = finishersEmptyText
+    finishersContainer:Hide()
+
     local statusBar = CreateFrame("Frame", nil, mainFrame, template)
     statusBar:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 14, 10)
     statusBar:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -14, 10)
@@ -596,22 +659,32 @@ function GuildrunUI.Refresh()
 
     local myCharKey, myName = Guildrun_GetFullPlayerName("player")
     local playerList = {}
+    local activeRacers = {}
+    local finishers60 = {}
     local highestLevel = 1
     for key, p in pairs(db) do
         if not (demoLoaded and (key == myCharKey or p.name == myName)) then
             table.insert(playerList, p)
-            if (p.level or 1) > highestLevel then
-                highestLevel = p.level
+            if (p.level or 1) >= 60 then
+                table.insert(finishers60, p)
+            else
+                table.insert(activeRacers, p)
+                if (p.level or 1) > highestLevel then
+                    highestLevel = p.level
+                end
             end
         end
     end
 
+    if mainFrame.tabFinishers then
+        mainFrame.tabFinishers:SetText(string.format("|TInterface\\Icons\\Inv_Misc_Coin_01:14:14:0:0|t Level 60er (%d)", #finishers60))
+    end
+
     if mainFrame.statusText then
         local inGuild = (Guildrun_IsInGuild and Guildrun_IsInGuild()) or (IsInGuild and IsInGuild()) or (GetGuildInfo and GetGuildInfo("player") ~= nil)
-        local pCount = #playerList
         if inGuild then
             local guildName = (Guildrun_GetGuildName and Guildrun_GetGuildName()) or (GetGuildInfo and GetGuildInfo("player")) or "Gilde"
-            mainFrame.statusText:SetText(string.format("Gilde: |cffffd100%s|r  |  Teilnehmer im Levelrennen: |cff00e5ff%d|r  |  Klicke [Aktualisieren] zum Abgleichen", guildName, pCount))
+            mainFrame.statusText:SetText(string.format("Gilde: |cffffd100%s|r  |  Im Rennen: |cff00e5ff%d|r  |  Level 60er: |cffffd700%d|r  |  [Aktualisieren] zum Abgleichen", guildName, #activeRacers, #finishers60))
         else
             mainFrame.statusText:SetText("|cffff5555Hinweis: Du bist in keiner Gilde! Tritt der Gilde bei, um am Gilden-Levelrennen teilzunehmen.|r")
         end
@@ -620,19 +693,32 @@ function GuildrunUI.Refresh()
     if currentTab == "TRACK" then
         mainFrame.trackContainer:Show()
         mainFrame.statsContainer:Hide()
+        if mainFrame.finishersContainer then mainFrame.finishersContainer:Hide() end
         mainFrame.tabTrack:LockHighlight()
         mainFrame.tabStats:UnlockHighlight()
-    else
+        if mainFrame.tabFinishers then mainFrame.tabFinishers:UnlockHighlight() end
+    elseif currentTab == "STATS" then
         mainFrame.trackContainer:Hide()
         mainFrame.statsContainer:Show()
+        if mainFrame.finishersContainer then mainFrame.finishersContainer:Hide() end
         mainFrame.tabTrack:UnlockHighlight()
         mainFrame.tabStats:LockHighlight()
+        if mainFrame.tabFinishers then mainFrame.tabFinishers:UnlockHighlight() end
         GuildrunUI.RefreshStats(playerList)
+        return
+    else
+        mainFrame.trackContainer:Hide()
+        mainFrame.statsContainer:Hide()
+        if mainFrame.finishersContainer then mainFrame.finishersContainer:Show() end
+        mainFrame.tabTrack:UnlockHighlight()
+        mainFrame.tabStats:UnlockHighlight()
+        if mainFrame.tabFinishers then mainFrame.tabFinishers:LockHighlight() end
+        GuildrunUI.RefreshFinishers(finishers60)
         return
     end
 
     local content = mainFrame.content
-    table.sort(playerList, function(a, b)
+    table.sort(activeRacers, function(a, b)
         local la = (a.level or 1) + (a.progress or 0)
         local lb = (b.level or 1) + (b.progress or 0)
         return la > lb
@@ -700,7 +786,7 @@ function GuildrunUI.Refresh()
     local yOffset = 0
     local template = BackdropTemplateMixin and "BackdropTemplate" or nil
 
-    for idx, player in ipairs(playerList) do
+    for idx, player in ipairs(activeRacers) do
         local row = trackRows[idx]
         if not row then
             row = CreateFrame("Frame", nil, content, template)
@@ -1080,6 +1166,140 @@ function GuildrunUI.RefreshStats(playerList)
             row:Show()
         else
             row:Hide()
+        end
+    end
+end
+
+-- LEVEL 60er ZIELLISTE (IN REIHENFOLGE DES ERREICHENS)
+local function GetLevel60Timestamp(p)
+    if p.level60At and p.level60At > 0 then return p.level60At end
+    if p.milestones and p.milestones[60] and (p.milestones[60].timestamp or 0) > 0 then
+        return p.milestones[60].timestamp
+    end
+    return p.lastSeen or 9999999999
+end
+
+function GuildrunUI.RefreshFinishers(finishersList)
+    if not mainFrame or not mainFrame.finishersContent then return end
+
+    local sorted = {}
+    for _, p in ipairs(finishersList or {}) do
+        table.insert(sorted, p)
+    end
+    table.sort(sorted, function(a, b)
+        local ta = GetLevel60Timestamp(a)
+        local tb = GetLevel60Timestamp(b)
+        if ta ~= tb then return ta < tb end
+        local pa = a.totalTime or 999999999
+        local pb = b.totalTime or 999999999
+        if pa ~= pb then return pa < pb end
+        return (a.name or "") < (b.name or "")
+    end)
+
+    for _, row in pairs(finisherRows) do row:Hide() end
+
+    if mainFrame.finishersEmptyText then
+        if #sorted == 0 then
+            mainFrame.finishersEmptyText:Show()
+        else
+            mainFrame.finishersEmptyText:Hide()
+        end
+    end
+
+    local content = mainFrame.finishersContent
+    local rowHeight = 52
+    local yOffset = 0
+    local template = BackdropTemplateMixin and "BackdropTemplate" or nil
+    local rankColors = { "ffd700", "c0c0c0", "cd7f32" }
+
+    for idx, p in ipairs(sorted) do
+        local row = finisherRows[idx]
+        if not row then
+            row = CreateFrame("Frame", nil, content, template)
+            row:SetSize(905, rowHeight)
+            row:EnableMouseWheel(true)
+            row:SetScript("OnMouseWheel", function(self, delta)
+                if mainFrame.finishersScrollFrame and mainFrame.finishersScrollFrame:GetScript("OnMouseWheel") then
+                    mainFrame.finishersScrollFrame:GetScript("OnMouseWheel")(mainFrame.finishersScrollFrame, delta)
+                end
+            end)
+            ApplyBackdropSafe(row, "Interface\\Buttons\\WHITE8X8", "Interface\\Tooltips\\UI-Tooltip-Border", 10)
+
+            row.rankText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+            row.rankText:SetPoint("LEFT", 12, 0)
+            row.rankText:SetWidth(40)
+            row.rankText:SetJustifyH("CENTER")
+
+            row.avatar = row:CreateTexture(nil, "ARTWORK")
+            row.avatar:SetSize(34, 34)
+            row.avatar:SetPoint("LEFT", 58, 0)
+            row.avatar:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+            row.mountIcon = row:CreateTexture(nil, "ARTWORK")
+            row.mountIcon:SetSize(28, 28)
+            row.mountIcon:SetPoint("LEFT", 98, 0)
+            row.mountIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+            row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+            row.nameText:SetPoint("LEFT", 136, 0)
+            row.nameText:SetWidth(240)
+            row.nameText:SetJustifyH("LEFT")
+            if row.nameText.SetWordWrap then row.nameText:SetWordWrap(false) end
+
+            row.dateText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            row.dateText:SetPoint("LEFT", 385, 0)
+            row.dateText:SetWidth(210)
+            row.dateText:SetJustifyH("LEFT")
+
+            row.statsText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            row.statsText:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+            row.statsText:SetWidth(290)
+            row.statsText:SetJustifyH("RIGHT")
+
+            finisherRows[idx] = row
+        end
+
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -yOffset)
+        if row.SetBackdropColor then
+            if idx == 1 then
+                row:SetBackdropColor(0.18, 0.14, 0.04, 0.95)
+            elseif idx <= 3 then
+                row:SetBackdropColor(0.12, 0.09, 0.06, 0.92)
+            else
+                row:SetBackdropColor(0.07, 0.05, 0.08, 0.90)
+            end
+        end
+
+        row.rankText:SetText(string.format("|cff%s#%d|r", rankColors[idx] or "8c735d", idx))
+        SetClassAvatarTexture(row.avatar, p.class)
+        local mInfo = MOUNT_LOOKUP[p.mount or "HORSE"] or MOUNT_LOOKUP["HORSE"]
+        row.mountIcon:SetTexture(mInfo.icon)
+
+        local colorHex = CLASS_COLORS[p.class] or "FFFFFF"
+        local nameStr = GetCleanDisplayName(p.name, p.realm)
+        row.nameText:SetText(string.format("|cff%s%s|r", colorHex, nameStr))
+
+        local ts = (p.level60At and p.level60At > 0 and p.level60At) or (p.milestones and p.milestones[60] and p.milestones[60].timestamp) or 0
+        if ts > 0 and date then
+            row.dateText:SetText(string.format("|cffffd700Ziel:|r %s", date("%d.%m.%Y %H:%M", ts)))
+        else
+            row.dateText:SetText("|cffffd700Ziel:|r Level 60 erreicht")
+        end
+
+        local tStr = p.totalTimeFormatted or (p.totalTime and Guildrun_FormatTime(p.totalTime)) or "0m"
+        row.statsText:SetText(string.format("|cff00e5ff/played: %s|r  |  |cffff5555%d Tode|r", tStr, p.deaths or 0))
+        row:Show()
+
+        yOffset = yOffset + rowHeight + 6
+    end
+
+    content:SetHeight(math.max(100, yOffset + 20))
+    if mainFrame.finishersScrollFrame and mainFrame.finishersScrollFrame.GetVerticalScroll and mainFrame.finishersScrollFrame.GetVerticalScrollRange then
+        local cur = mainFrame.finishersScrollFrame:GetVerticalScroll()
+        local maxScroll = mainFrame.finishersScrollFrame:GetVerticalScrollRange()
+        if cur > maxScroll then
+            mainFrame.finishersScrollFrame:SetVerticalScroll(math.max(0, maxScroll))
         end
     end
 end

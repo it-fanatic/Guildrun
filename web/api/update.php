@@ -156,6 +156,7 @@ function parseLuaGuildrunDB($luaContent) {
                 $deaths = preg_match('/\["deaths"\]\s*=\s*(\d+)/', $raw, $s) ? intval($s[1]) : 0;
                 $totalTime = preg_match('/\["totalTime"\]\s*=\s*([0-9.]+)/', $raw, $s) ? intval($s[1]) : 0;
                 $totalTimeFormatted = preg_match('/\["totalTimeFormatted"\]\s*=\s*"((?:\\\\.|[^"\\\\])*)"/', $raw, $s) ? stripslashes($s[1]) : '';
+                $level60At = preg_match('/\["level60At"\]\s*=\s*(\d+)/', $raw, $s) ? intval($s[1]) : 0;
 
                 $milestones = [];
                 if (preg_match('/\["milestones"\]\s*=\s*\{/', $raw)) {
@@ -167,12 +168,14 @@ function parseLuaGuildrunDB($luaContent) {
                         $msZone = preg_match('/\["zone"\]\s*=\s*"((?:\\\\.|[^"\\\\])*)"/', $msRaw, $st) ? stripslashes($st[1]) : '';
                         $msZone = trim(str_replace(['"', '\\'], '', $msZone));
                         $msDeaths = preg_match('/\["deaths"\]\s*=\s*(\d+)/', $msRaw, $st) ? intval($st[1]) : 0;
+                        $msTimestamp = preg_match('/\["timestamp"\]\s*=\s*(\d+)/', $msRaw, $st) ? intval($st[1]) : 0;
 
                         $milestones[$lvlNum] = [
                             "level" => $lvlNum,
                             "timeFormatted" => $msTime,
                             "zone" => $msZone,
-                            "deaths" => $msDeaths
+                            "deaths" => $msDeaths,
+                            "timestamp" => $msTimestamp
                         ];
                     }
                 }
@@ -192,6 +195,7 @@ function parseLuaGuildrunDB($luaContent) {
                     "deaths" => $deaths,
                     "totalTime" => $totalTime,
                     "totalTimeFormatted" => $totalTimeFormatted,
+                    "level60At" => $level60At,
                     "milestones" => $milestones
                 ];
 

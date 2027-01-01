@@ -630,6 +630,180 @@ body {
 .lb-value.speed { color: #00e5ff; }
 
 /* =========================================================================
+   LEVEL 60 ZIEL-LISTE (FINISHER)
+   ========================================================================= */
+.derby-finishers-card {
+  background: var(--bg-panel);
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 204, 0, 0.12);
+}
+
+.finishers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #4a3424;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.finishers-title-wrap h2 {
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+  color: var(--gold);
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 10px var(--gold-glow);
+  margin: 0 0 4px 0;
+}
+
+.finishers-subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #b59e88;
+}
+
+.finishers-count-badge {
+  background: rgba(255, 204, 0, 0.15);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.finishers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finisher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #4a3424;
+  border-radius: 8px;
+  padding: 10px 14px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.finisher-row.rank-1 {
+  background: linear-gradient(90deg, rgba(255, 215, 0, 0.14), rgba(0, 0, 0, 0.5));
+  border-color: rgba(255, 215, 0, 0.65);
+}
+
+.finisher-row.rank-2 {
+  background: linear-gradient(90deg, rgba(192, 192, 192, 0.10), rgba(0, 0, 0, 0.48));
+  border-color: rgba(192, 192, 192, 0.45);
+}
+
+.finisher-row.rank-3 {
+  background: linear-gradient(90deg, rgba(205, 127, 50, 0.10), rgba(0, 0, 0, 0.48));
+  border-color: rgba(205, 127, 50, 0.45);
+}
+
+.finisher-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.finisher-rank {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  min-width: 38px;
+  text-align: center;
+  color: #8c735d;
+}
+.finisher-rank.r1 { color: #ffd700; }
+.finisher-rank.r2 { color: #c0c0c0; }
+.finisher-rank.r3 { color: #cd7f32; }
+
+.finisher-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #8c735d;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.finisher-mount {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid #8c735d;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.finisher-name {
+  font-weight: 700;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finisher-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: #d6c3ad;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.finisher-date {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.finisher-played {
+  color: #00e5ff;
+  font-weight: 600;
+}
+
+.finisher-deaths {
+  color: #ff5252;
+  font-weight: 600;
+}
+
+.finishers-empty {
+  text-align: center;
+  padding: 18px 12px;
+  color: #a08872;
+  font-size: 0.9rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px dashed #4a3424;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .finisher-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .finisher-meta {
+    justify-content: flex-start;
+    padding-left: 48px;
+  }
+}
+
+/* =========================================================================
    TOOLTIP POPUP (BEHOBEN: Keine Textüberlagerung, sauberes Flexbox Layout)
    ========================================================================= */
 .pennant-tooltip {

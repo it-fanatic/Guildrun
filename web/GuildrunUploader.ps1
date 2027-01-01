@@ -169,6 +169,7 @@ function Parse-GuildrunLuaToPlayers([string]$filePath) {
                 deaths = 0
                 totalTime = 0
                 totalTimeFormatted = "0m"
+                level60At = 0
                 milestones = @{}
             }
             continue
@@ -189,6 +190,7 @@ function Parse-GuildrunLuaToPlayers([string]$filePath) {
                         timeSeconds = 0
                         timeFormatted = "0m"
                         zone = "Azeroth"
+                        timestamp = 0
                     }
                     continue
                 }
@@ -202,6 +204,8 @@ function Parse-GuildrunLuaToPlayers([string]$filePath) {
                         $players[$currentName]["milestones"][$currentMs]["deaths"] = [int]$matches[1]
                     } elseif ($trim -match '^\["timeSeconds"\]\s*=\s*([0-9\.]+)') {
                         $players[$currentName]["milestones"][$currentMs]["timeSeconds"] = [double]$matches[1]
+                    } elseif ($trim -match '^\["timestamp"\]\s*=\s*(\d+)') {
+                        $players[$currentName]["milestones"][$currentMs]["timestamp"] = [long]$matches[1]
                     }
                     continue
                 }
@@ -229,6 +233,8 @@ function Parse-GuildrunLuaToPlayers([string]$filePath) {
                 $players[$currentName]["totalTime"] = [double]$matches[1]
             } elseif ($trim -match '^\["totalTimeFormatted"\]\s*=\s*"([^"]*)"') {
                 $players[$currentName]["totalTimeFormatted"] = $matches[1]
+            } elseif ($trim -match '^\["level60At"\]\s*=\s*(\d+)') {
+                $players[$currentName]["level60At"] = [long]$matches[1]
             } elseif ($trim -match '^\["zone"\]\s*=\s*"((?:\\.|[^"\\])*)"') {
                 $rawZone = $matches[1] -replace '["\\]', ''
                 $players[$currentName]["zone"] = $rawZone

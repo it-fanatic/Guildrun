@@ -311,6 +311,14 @@ function Guildrun_UpdateLocalPlayerRecord()
         end
     end
 
+    if (data.level or 1) >= 60 then
+        if not entry.level60At or entry.level60At == 0 then
+            entry.level60At = (entry.milestones[60] and entry.milestones[60].timestamp) or time()
+        end
+    else
+        entry.level60At = nil
+    end
+
     if GuildrunUI and GuildrunUI.Refresh then
         GuildrunUI.Refresh()
     end
@@ -352,16 +360,17 @@ function Guildrun_BroadcastPlayer(entry)
     local sendKey = (entry.key or entry.name or "Unbekannt"):gsub("[:;]", "")
     local safeZone = (entry.zone or ""):gsub("[:;]", "")
 
-    local msg = string.format("SYNC:%s:%s:%s:%d:%.2f:%s:%d:%d:%d:%s:%s:%s",
+    local lvl60At = (entry.level and entry.level >= 60) and (entry.level60At or (entry.milestones and entry.milestones[60] and entry.milestones[60].timestamp) or 0) or 0
+    local msg = string.format("SYNC:%s:%s:%s:%d:%.2f:%s:%d:%d:%d:%s:%s:%s:%d",
         sendKey, entry.race or "Human", entry.class or "WARRIOR", entry.level or 1, entry.progress or 0, safeZone, entry.deaths or 0,
-        entry.totalTime or 0, entry.xpPercent or 0, mountKey, acc, msStr
+        entry.totalTime or 0, entry.xpPercent or 0, mountKey, acc, msStr, lvl60At
     )
 
     -- Laengencheck: Addon-Nachrichten duerfen maximal 255 Zeichen lang sein
     if #msg > 230 then
-        msg = string.format("SYNC:%s:%s:%s:%d:%.2f:%s:%d:%d:%d:%s:%s:",
+        msg = string.format("SYNC:%s:%s:%s:%d:%.2f:%s:%d:%d:%d:%s:%s::%d",
             sendKey, entry.race or "Human", entry.class or "WARRIOR", entry.level or 1, entry.progress or 0, safeZone, entry.deaths or 0,
-            entry.totalTime or 0, entry.xpPercent or 0, mountKey, acc
+            entry.totalTime or 0, entry.xpPercent or 0, mountKey, acc, lvl60At
         )
     end
 
@@ -501,6 +510,18 @@ local function HandleAddonMessage(prefix, message, channel, sender)
         p.lastSeen = time()
         p.isOnline = true
         p.milestones = p.milestones or {}
+        if pLevel >= 60 then
+            local incoming60At = tonumber(parts[14 + offset]) or 0
+            if incoming60At > 0 then
+                if not p.level60At or p.level60At == 0 or incoming60At < p.level60At then
+                    p.level60At = incoming60At
+                end
+            elseif not p.level60At or p.level60At == 0 then
+                p.level60At = (p.milestones[60] and p.milestones[60].timestamp) or time()
+            end
+        else
+            p.level60At = nil
+        end
         -- Veraltete Meilensteine ueber dem aktuellen Level entfernen (z.B. nach Neustart auf Level 1)
         for mlvl, _ in pairs(p.milestones) do
             if mlvl > pLevel then
@@ -613,6 +634,9 @@ frame:SetScript("OnEvent", function(self, event, ...)
                     p.realm = ""
                 elseif p.realm == "WoWForever" or p.realm == "93" then
                     p.realm = ""
+                end
+                if (p.level or 1) >= 60 and (not p.level60At or p.level60At == 0) then
+                    p.level60At = (p.milestones and p.milestones[60] and p.milestones[60].timestamp) or p.lastSeen or time()
                 end
             end
             for k, c in pairs(GuildrunDB.characters) do

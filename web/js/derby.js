@@ -80,9 +80,30 @@ const lbHighestLevel = document.getElementById('lbHighestLevel');
 const lbFastestLevel = document.getElementById('lbFastestLevel');
 const lbMaxDeaths = document.getElementById('lbMaxDeaths');
 const lbTopAccounts = document.getElementById('lbTopAccounts');
+const finishersListEl = document.getElementById('finishersList');
+const finishersCountBadge = document.getElementById('finishersCountBadge');
 
-function calculateDynamicMaxLevel() {
-  const playerList = Object.values(players);
+function getLevel60Timestamp(p) {
+  if (p.level60At && p.level60At > 0) return p.level60At;
+  if (p.milestones && p.milestones[60] && p.milestones[60].timestamp > 0) return p.milestones[60].timestamp;
+  return p.lastSeen || Number.MAX_SAFE_INTEGER;
+}
+
+function formatFinishDate(ts) {
+  if (!ts || ts <= 0 || ts === Number.MAX_SAFE_INTEGER) return 'Level 60 erreicht';
+  const d = new Date(ts * 1000);
+  if (isNaN(d.getTime())) return 'Level 60 erreicht';
+  return d.toLocaleString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function calculateDynamicMaxLevel(activeRacers) {
+  const playerList = activeRacers || Object.values(players).filter(p => (p.level || 1) < 60);
   if (playerList.length === 0) return 15;
 
   let highest = 1;
@@ -95,8 +116,8 @@ function calculateDynamicMaxLevel() {
   return Math.min(60, Math.max(15, limit));
 }
 
-function renderTrackScale() {
-  maxCalculatedLimit = calculateDynamicMaxLevel();
+function renderTrackScale(activeRacers) {
+  maxCalculatedLimit = calculateDynamicMaxLevel(activeRacers);
 
   const playerColWidth = 220;
   const viewportWidth = trackViewport.clientWidth || 1200;
@@ -138,23 +159,80 @@ function renderTrackScale() {
   return finalTrackWidth;
 }
 
-function renderLanes() {
-  const trackWidth = renderTrackScale();
-  lanesContainer.innerHTML = '';
-  const playerList = Object.values(players);
+function renderFinishers60(finishers60) {
+  if (!finishersListEl) return;
 
-  playerList.sort((a, b) => {
+  const sorted = [...finishers60].sort((a, b) => {
+    const ta = getLevel60Timestamp(a);
+    const tb = getLevel60Timestamp(b);
+    if (ta !== tb) return ta - tb;
+    const pa = a.totalTime || Number.MAX_SAFE_INTEGER;
+    const pb = b.totalTime || Number.MAX_SAFE_INTEGER;
+    if (pa !== pb) return pa - pb;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  if (finishersCountBadge) {
+    finishersCountBadge.textContent = `${sorted.length} im Ziel`;
+  }
+
+  if (sorted.length === 0) {
+    finishersListEl.innerHTML = `<div class="finishers-empty">Noch kein Charakter hat Level 60 erreicht. Das Rennen läuft – sobald jemand Level 60 erreicht, erscheint er hier in der Reihenfolge!</div>`;
+    return;
+  }
+
+  finishersListEl.innerHTML = sorted.map((p, idx) => {
+    const rankNum = idx + 1;
+    const rankCls = rankNum === 1 ? 'r1' : (rankNum === 2 ? 'r2' : (rankNum === 3 ? 'r3' : ''));
+    const rowCls = rankNum <= 3 ? `rank-${rankNum}` : '';
+    const ts = (p.level60At && p.level60At > 0) ? p.level60At : ((p.milestones && p.milestones[60] && p.milestones[60].timestamp) || 0);
+    const dateStr = formatFinishDate(ts);
+    const timeStr = p.totalTimeFormatted || (p.totalTime ? `${Math.floor(p.totalTime / 3600)}h` : '0m');
+
+    return `
+      <div class="finisher-row ${rowCls}">
+        <div class="finisher-left">
+          <span class="finisher-rank ${rankCls}">#${rankNum}</span>
+          <img class="finisher-avatar" src="${CLASS_ICONS[p.class] || CLASS_ICONS.WARRIOR}" alt="">
+          <img class="finisher-mount" src="${MOUNT_ICONS[p.mount] || MOUNT_ICONS.HORSE}" alt="" title="${MOUNT_NAMES[p.mount] || 'Reittier'}">
+          <span class="finisher-name class-${p.class}">${formatPlayerDisplayName(p)}</span>
+        </div>
+        <div class="finisher-meta">
+          <span class="finisher-date">🏁 ${dateStr}</span>
+          <span class="finisher-played">⏱ ${timeStr}</span>
+          <span class="finisher-deaths">💀 ${p.deaths || 0}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLanes() {
+  const allPlayers = Object.values(players);
+  const activeRacers = allPlayers.filter(p => (p.level || 1) < 60);
+  const finishers60 = allPlayers.filter(p => (p.level || 1) >= 60);
+
+  const trackWidth = renderTrackScale(activeRacers);
+  lanesContainer.innerHTML = '';
+
+  activeRacers.sort((a, b) => {
     const progA = (a.level || 1) + (a.progress || 0);
     const progB = (b.level || 1) + (b.progress || 0);
     return progB - progA;
   });
 
-  totalPlayersCount.textContent = playerList.length;
-  if (playerList.length > 0) {
-    leaderLevelEl.textContent = `Lvl ${playerList[0].level}`;
+  totalPlayersCount.textContent = activeRacers.length;
+  if (activeRacers.length > 0) {
+    leaderLevelEl.textContent = `Lvl ${activeRacers[0].level}`;
+  } else if (finishers60.length > 0) {
+    leaderLevelEl.textContent = `Lvl 60`;
+  } else {
+    leaderLevelEl.textContent = `Lvl 1`;
   }
 
-  playerList.forEach(player => {
+  renderFinishers60(finishers60);
+
+  activeRacers.forEach(player => {
     const lane = document.createElement('div');
     lane.className = 'player-lane';
 
@@ -570,7 +648,42 @@ async function fetchServerData() {
 }
 
 function loadDemoData() {
+  const nowSec = Math.floor(Date.now() / 1000);
   players = {
+    // Level 60er Zielliste (aus dem aktiven Rennen ausgeschieden)
+    "Varian": {
+      name: "Varian",
+      account: "ACC_CROWN",
+      class: "WARRIOR",
+      mount: "HORSE",
+      level: 60,
+      progress: 0,
+      totalTime: 316800,
+      totalTimeFormatted: "3t 16h 00m",
+      zone: "Sturmwind",
+      deaths: 3,
+      level60At: nowSec - 86400,
+      milestones: {
+        60: { level: 60, timeFormatted: "3t 16h 00m", zone: "Sturmwind", deaths: 3, timestamp: nowSec - 86400 }
+      }
+    },
+    "Kaelthas": {
+      name: "Kaelthas",
+      account: "ACC_SUN",
+      class: "MAGE",
+      mount: "HAWKSTRIDER",
+      level: 60,
+      progress: 0,
+      totalTime: 342000,
+      totalTimeFormatted: "3t 23h 00m",
+      zone: "Silbermond",
+      deaths: 5,
+      level60At: nowSec - 14400,
+      milestones: {
+        60: { level: 60, timeFormatted: "3t 23h 00m", zone: "Silbermond", deaths: 5, timestamp: nowSec - 14400 }
+      }
+    },
+
     // Gruppe 20 - 25
     "Ironbeard": {
       name: "Ironbeard",
