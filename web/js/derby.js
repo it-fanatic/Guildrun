@@ -73,6 +73,7 @@ const unlockedLevelBadge = document.getElementById('unlockedLevelBadge');
 const pennantTooltip = document.getElementById('pennantTooltip');
 const tooltipBackdrop = document.getElementById('tooltipBackdrop');
 let activeTooltipId = null;
+let hasInitialScrolled = false;
 
 const isMobileScreen = () => window.innerWidth <= 768;
 
@@ -231,6 +232,16 @@ function renderLanes() {
   }
 
   renderFinishers60(finishers60);
+
+  if (!hasInitialScrolled && trackViewport && activeRacers.length > 0) {
+    hasInitialScrolled = true;
+    trackViewport.scrollLeft = trackViewport.scrollWidth;
+    requestAnimationFrame(() => {
+      if (trackViewport) {
+        trackViewport.scrollLeft = trackViewport.scrollWidth;
+      }
+    });
+  }
 
   activeRacers.forEach(player => {
     const lane = document.createElement('div');
